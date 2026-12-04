@@ -39,7 +39,7 @@
     #           session (HERDR_WORKSPACE_ID / HERDR_TAB_ID — provided by
     #           herdr, not by the plugin).
     # API:   require("herdr-nvim").{comment,list,send,submit,ref,statusline}
-    # Keymaps: <leader>h* in keymaps.nix.
+    # Keymaps: legacy Herdr sessions enable them in keymaps.nix.
     (pkgs.vimUtils.buildVimPlugin {
       pname = "herdr-nvim";
       version = "1.3.1";
@@ -101,11 +101,8 @@
       -- herdr-nvim: the bridge between Neovim and herdr (agent multiplexer).
       -- The plugin's own default keymaps live under `prefix = "<leader>a"`
       -- with `keymaps = true` — that namespace now belongs to codecompanion,
-      -- so they are disabled here and the five actions are bound explicitly
-      -- in keymaps.nix (<leader>h*) via the plugin's :Herdr user command
-      -- (range-aware, so visual selections carry through).
-      -- Needs nvim running inside a herdr session (herdr exports
-      -- HERDR_WORKSPACE_ID / HERDR_TAB_ID) and the `herdr` binary on PATH.
+      -- so they are disabled here. keymaps.nix binds the range-aware :Herdr
+      -- command in legacy Herdr sessions.
       require("herdr-nvim").setup({
         prefix = "<leader>h",
         keymaps = false,

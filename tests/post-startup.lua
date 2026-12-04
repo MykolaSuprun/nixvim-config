@@ -11,6 +11,16 @@
 --   nvim --headless -c "luafile tests/post-startup.lua"
 
 local pass, failures = 0, {}
+local herdr_prefix = vim.env.NIXVIM_TEST_HERDR_PREFIX
+
+if herdr_prefix == "hh" then
+  vim.api.nvim_create_autocmd("VimEnter", {
+    once = true,
+    callback = function()
+      vim.keymap.set("x", "<leader>hc", "<nop>", { desc = "External annotation" })
+    end,
+  })
+end
 
 -- print() does not reach stdout once headless nvim is past startup; write
 -- directly so the results show up in tests/run.sh output.
@@ -31,6 +41,49 @@ end
 
 local function run()
   ok("VimEnter has fired", vim.v.vim_did_enter == 1)
+
+  if herdr_prefix then
+    local leader = vim.g.mapleader or "\\"
+    for _, prefix in ipairs({ "h", "hh" }) do
+      local key = leader .. prefix
+      for suffix, command in pairs({ c = "comment", l = "list", s = "send", S = "submit", i = "ref" }) do
+        local expected = "<cmd>Herdr " .. command .. "<cr>"
+        for _, mode in ipairs((suffix == "c" or suffix == "i") and { "n", "x" } or { "n" }) do
+          local actual = vim.fn.maparg(key .. suffix, mode):lower()
+          ok(
+            mode .. " <leader>" .. prefix .. suffix .. " Herdr ownership",
+            (actual == expected:lower()) == (prefix == herdr_prefix),
+            actual
+          )
+        end
+      end
+    end
+    if herdr_prefix == "hh" then
+      local external = vim.fn.maparg(leader .. "hc", "x", false, true)
+      ok("extension retains its visual annotation map", external.desc == "External annotation")
+    end
+  else
+    local original_theme = vim.g.colors_name
+    local palettes = require("catppuccin.palettes")
+    local function color(group, attribute)
+      local value = vim.api.nvim_get_hl(0, { name = group, link = false })[attribute]
+      return value and string.format("#%06x", value)
+    end
+    for _, flavor in ipairs({ "latte", "frappe", "macchiato", "mocha" }) do
+      vim.cmd.colorscheme("catppuccin-" .. flavor)
+      local palette = palettes.get_palette(flavor)
+      ok(flavor .. " keeps the editor background as the pane tint base", color("Normal", "bg") == palette.base)
+      ok(
+        flavor .. " uses palette roles for editor chrome",
+        color("WinSeparator", "fg") == palette.surface2
+          and color("FloatBorder", "fg") == palette.overlay1
+          and color("FloatTitle", "fg") == palette.lavender
+      )
+    end
+    if original_theme then
+      vim.cmd.colorscheme(original_theme)
+    end
+  end
 
   -- hardtime defaults to mouse="" (it broke bufferline hover/right-click and
   -- dap-ui's <2-LeftMouse>); the config sets disable_mouse = false.

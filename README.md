@@ -67,6 +67,25 @@ nix build .#NixVim
 nix build .#CodeVim
 ```
 
+## Use NixVim inside hcv
+
+Open NixVim in an hcv pane. The default `Alt+Shift+H/J/K/L` chords move
+through Neovim splits first and cross into the adjacent hcv pane at an edge.
+From a shell pane, `:edit path:line` in the hcv command palette opens the
+location in a local Neovim pane. `:paste-editor` pastes the editor's unnamed
+register into the selected terminal through hcv's usual paste checks.
+
+Set `editor_background = "pane"` in hcv to carry its selected-pane tint into
+the editor. NixVim draws split separators, floating borders, and floating
+titles from the active Catppuccin palette. Use `:colorscheme catppuccin-mocha`
+to change the editor flavor in a running session. An extended NixVim package
+can set `colorschemes.catppuccin.settings.flavour`. The existing
+`STYLIX_COLORSCHEME` environment override also works.
+
+Optional agent features can install a native Neovim startup package through
+Home Manager and provide their own `<leader>h` mappings. Legacy Herdr bindings
+are available within legacy Herdr sessions. [Multiplexer keys](KEYBINDS.md#herdr-and-hcv)
+
 ## Validation
 
 ```bash

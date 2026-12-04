@@ -15,7 +15,7 @@
 #   3. tests/host-tool.lua      — isolated native/OrbStack tool resolution,
 #      explicit executable overrides, and SQL cancellation boundaries.
 #   4. tests/post-startup.lua   — state that only exists after the real
-#      VimEnter (noice/hardtime config, post-startup :messages).
+#      VimEnter, including Catppuccin highlight roles and Herdr key ownership.
 #
 # Exits non-zero when any check fails. Each suite ends itself (qa!/cquit);
 # the trailing `-c "cquit 2"` only runs if a suite died on a Lua error, which
@@ -85,3 +85,17 @@ echo "── post-startup state (after the real VimEnter) ───────�
 # No trailing `cquit 2` here: this suite deliberately returns to the event
 # loop so its checks run after VimEnter. `timeout` guards against a hang.
 POST_CMDS="$CMDS" timeout 60 "$NVIM" --headless -c "luafile tests/post-startup.lua"
+
+echo
+echo "── legacy Herdr and Herdr Core key ownership ───────────────────────────"
+MULTIPLEXER_PROFILE="$(mktemp -d)"
+trap 'rm -f "$EXPECTED" "$CMDS"; rm -rf "$MULTIPLEXER_PROFILE"' EXIT
+for prefix in h hh none; do
+  terminal=""
+  if [[ "$prefix" == none ]]; then terminal="test-core-pane"; fi
+  env XDG_DATA_HOME="$MULTIPLEXER_PROFILE/data" \
+    XDG_STATE_HOME="$MULTIPLEXER_PROFILE/state" XDG_CACHE_HOME="$MULTIPLEXER_PROFILE/cache" \
+    HERDR_WORKSPACE_ID="test-workspace" HERDR_TAB_ID="test-tab" HC_TERMINAL_ID="$terminal" \
+    NIXVIM_TEST_HERDR_PREFIX="$prefix" POST_CMDS="$CMDS" \
+    timeout 60 "$NVIM" --headless -n -i NONE -c "luafile tests/post-startup.lua"
+done

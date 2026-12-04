@@ -228,14 +228,10 @@ ok(
 )
 ok("no <leader>C dashboard remnant", desc_of("n", L .. "C") == nil)
 
--- harpoon moved <leader>h -> <leader>H; herdr-nvim took <leader>h.
-ok("harpoon not on <leader>h (h is herdr's)", desc_of("n", L .. "hh") == nil)
+-- Harpoon uses <leader>H. Legacy Herdr maps are checked after VimEnter.
+ok("harpoon not on <leader>h", desc_of("n", L .. "hh") == nil)
 local hh = desc_of("n", L .. "Hh")
 ok("harpoon present on <leader>H", hh ~= nil and hh:match("Harpoon") ~= nil, hh)
-ok(
-  "herdr bridge on <leader>h",
-  has_lhs("n", L .. "hc") and has_lhs("n", L .. "hS")
-)
 
 -- ── 4b. regression checks from the 2026-11 config review ─────────────────
 -- Each of these was a real, silent bug in a build that passed every check

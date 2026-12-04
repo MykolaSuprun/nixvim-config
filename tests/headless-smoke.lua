@@ -54,21 +54,21 @@ end
 for _, k in ipairs({ "t", "s", "f", "p", "x", "e", "v", "d" }) do
   check("keymap <leader><tab>" .. k, has_tab_map(k))
 end
--- codecompanion (<leader>a*) + herdr-nvim (<leader>h*)
+-- CodeCompanion (<leader>a*). Contextual Herdr maps are checked after VimEnter.
 -- normal mode
-for _, k in ipairs({ "aa", "aA", "ai", "ar", "as", "ac", "hc", "hl", "hs", "hS", "hi" }) do
+for _, k in ipairs({ "aa", "aA", "ai", "ar", "as", "ac" }) do
   check("keymap <leader>" .. k .. " (normal)", has_map("n", L .. k) ~= nil)
 end
 -- visual mode: selection-aware entry points. `av` (add selection to chat) is
 -- the replacement for upstream's `v ga`, which is unusable here because
 -- mini.align owns `ga`/`gA` in normal AND visual mode.
-for _, k in ipairs({ "aA", "av", "ai", "ar", "hi", "hc" }) do
+for _, k in ipairs({ "aA", "av", "ai", "ar" }) do
   check("keymap <leader>" .. k .. " (visual)", has_map("x", L .. k) ~= nil)
 end
 check("keymap <leader>av is NOT normal-mode only mistake", has_map("n", L .. "av") == nil)
 -- The insert-mode exclusion is a regression guard: <Space>a + a letter used to
 -- fire mid-prose with the old agentic group (nixvim-config 0eb7abb).
-for _, k in ipairs({ "aa", "aA", "av", "ai", "ar", "as", "ac", "hc", "hS" }) do
+for _, k in ipairs({ "aa", "aA", "av", "ai", "ar", "as", "ac" }) do
   check("keymap <leader>" .. k .. " not in insert", has_map("i", L .. k) == nil)
 end
 check(

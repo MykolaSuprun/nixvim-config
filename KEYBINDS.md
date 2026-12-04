@@ -310,13 +310,17 @@ Scope: `nixvim-config` only.
 
 ---
 
-## herdr-nvim — herdr bridge (`<leader>h`)
+## Herdr and hcv
 
-> The annotation flow between Neovim and the coding agents running in herdr
-> panes. Needs nvim running **inside** a herdr session (herdr exports
-> `HERDR_WORKSPACE_ID` / `HERDR_TAB_ID`) and the `herdr` binary on PATH.
-> `comment` and `ref` honor the command range, so the visual-mode binds carry
-> the selection automatically.
+In hcv, the default `Alt+Shift+H/J/K/L` chords navigate Neovim splits and
+hcv panes. The `<leader>h` keys come from any editor integration the user
+installs. Which-key shows the active mappings.
+
+In a legacy Herdr pane, `herdr-nvim` registers these shortcuts once startup
+packages have loaded. If another package already uses one of these keys,
+the legacy shortcuts use `<leader>hh` as their prefix when that group is
+available. The `:Herdr` command is also available. Visual comment and
+reference actions use the selected line range.
 
 | Key | Mode | Action |
 |-----|------|--------|

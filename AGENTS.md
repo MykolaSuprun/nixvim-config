@@ -135,7 +135,7 @@ The `which-key` spec lives in `nixvim-config/keymaps.nix` (nixvim-specific group
 | `<leader>T` | test (neotest) | keymaps.nix |
 | `<leader><tab>` | agents (sidekick CLI) | keymaps.nix |
 | `<leader>a` | AI chat (codecompanion — `aa` chat, `aA` palette, `av` add selection, `ai` inline, `ar` review, `as` sessions, `ac` gen cmd) | keymaps.nix |
-| `<leader>h` | herdr bridge (herdr-nvim) | keymaps.nix |
+| `<leader>h` | Agent integration mappings. Legacy Herdr uses this group in its own panes, with `<leader>hh` available on a conflict. | keymaps.nix |
 | `<S-Space>` | window picker | keymaps.nix |
 | `<leader>N` | nix-develop | keymaps.nix |
 | `<leader>Q` | database (dbee + Snowflake: dynamic results float via sql_runner; overseer templates) | keymaps.nix |
@@ -294,7 +294,7 @@ See README.md for full details.
 
 - Do **not** enable `copilot-lsp` — sidekick NES is intentionally disabled (CLI-terminal mode only).
 - Do **not** wire `copilot-lua` completion — sidekick and codecompanion own the AI surface; `copilot-lua` is disabled.
-- Do **not** enable herdr-nvim's default keymaps — they live under its `prefix = "<leader>a"`, which now belongs to codecompanion; they are disabled in `extra-plugins.nix` and the five actions are bound under `<leader>h` in `keymaps.nix` instead.
+- CodeCompanion owns `<leader>a`. `extra-plugins.nix` configures the `:Herdr` command, and `keymaps.nix` adds its mappings in legacy Herdr panes after `VimEnter`. Preserve mappings already claimed by a startup package.
 - Do **not** introduce `telescope.nvim` / `plenary.nvim` standalone dbt plugins (`dbt.nvim`, `dbtpal`) — overseer + snacks picker cover the workflow and bit-rot less.
 - Do **not** re-add `vim-dadbod`/`vim-dadbod-ui`/`snowsql` for Snowflake — `snowsql` is unsupported on `aarch64-linux` (see "Why the Snowflake tooling looks the way it does" above). `nvim-dbee` is not a substitute either — it has no Snowflake driver.
 - Do **not** add a `--password`/credential flag to any Snowflake overseer template or keymap — connections must come from `~/.snowflake/config.toml` connection profiles.

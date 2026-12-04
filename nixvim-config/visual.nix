@@ -1,4 +1,4 @@
-_: let
+{lib, ...}: let
   # Hoisted to avoid Nix treesitter parser confusion when __raw sits inside
   # a heterogeneous list alongside bare strings (breaks editor highlighting).
   macroRecordingComponent = {
@@ -43,7 +43,16 @@ in {
       enable = true;
       autoLoad = true;
       settings = {
-        flavour = "latte";
+        flavour = lib.mkDefault "latte";
+        custom_highlights.__raw = ''
+          function(colors)
+            return {
+              WinSeparator = { fg = colors.surface2 },
+              FloatBorder = { fg = colors.overlay1 },
+              FloatTitle = { fg = colors.lavender, style = { "bold" } },
+            }
+          end
+        '';
         # Only integrations for plugins this config actually ships (no cmp,
         # fzf-lua, nvim-notify, telescope or headlines).
         integrations = {
@@ -99,7 +108,6 @@ in {
           # Use tabs only (not buffers)
           mode = "tabs";
 
-          # Visual styling optimized for catppuccin-latte
           separator_style = "slant";
 
           # Tab behavior

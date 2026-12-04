@@ -1186,60 +1186,6 @@ _: {
       action = "<cmd>CodeCompanionCmd<cr>";
     }
 
-    # ── herdr-nvim (herdr bridge) — <leader>h ──────────────────────────────
-    # herdr-nvim's annotation flow: comment lines/selections, list them, paste
-    # or auto-submit them into any agent pane, and drop bare path:line refs.
-    # Needs nvim running INSIDE a herdr session (herdr exports
-    # HERDR_WORKSPACE_ID / HERDR_TAB_ID) and the herdr binary on PATH. The
-    # plugin's own default <leader>a* maps are disabled in extra-plugins.nix —
-    # that namespace belongs to codecompanion now. `comment`/`ref` honor the
-    # command range, so the visual-mode binds carry the selection automatically.
-    {
-      key = "<leader>hc";
-      options = {
-        silent = true;
-        desc = "Herdr: comment line/selection";
-      };
-      mode = ["n" "x"];
-      action = "<cmd>Herdr comment<cr>";
-    }
-    {
-      key = "<leader>hl";
-      options = {
-        silent = true;
-        desc = "Herdr: list comments";
-      };
-      mode = ["n"];
-      action = "<cmd>Herdr list<cr>";
-    }
-    {
-      key = "<leader>hs";
-      options = {
-        silent = true;
-        desc = "Herdr: paste comments to agent input";
-      };
-      mode = ["n"];
-      action = "<cmd>Herdr send<cr>";
-    }
-    {
-      key = "<leader>hS";
-      options = {
-        silent = true;
-        desc = "Herdr: send comments (auto-submit)";
-      };
-      mode = ["n"];
-      action = "<cmd>Herdr submit<cr>";
-    }
-    {
-      key = "<leader>hi";
-      options = {
-        silent = true;
-        desc = "Herdr: insert file:line reference";
-      };
-      mode = ["n" "x"];
-      action = "<cmd>Herdr ref<cr>";
-    }
-
     # ── obsidian + overseer (<leader>O — capital) ──────────────────────────
     # Shared prefix: bare <leader>O opens the Obsidian command menu
     # (`:Obsidian` with no args → show_menu, verified v3.16.6); <leader>O +
@@ -2082,17 +2028,11 @@ _: {
       group = "debug";
       icon = "";
     }
-    # <leader>H is now harpoon (moved off <leader>h — now herdr-nvim); <leader>w is window-picker (direct map, no
-    # sub-keys — so no which-key group spec for it).
+    # <leader>w opens the window picker directly.
     {
       __unkeyed-1 = "<leader>H";
       group = "harpoon";
       icon = "󰛢";
-    }
-    {
-      __unkeyed-1 = "<leader>h";
-      group = "herdr";
-      icon = "";
     }
     {
       __unkeyed-1 = "<leader>a";
@@ -2149,6 +2089,51 @@ _: {
   extraConfigLua =
     #lua
     ''
+      if (vim.env.HERDR_WORKSPACE_ID or "") ~= ""
+        and (vim.env.HERDR_TAB_ID or "") ~= ""
+        and (vim.env.HC_TERMINAL_ID or "") == "" then
+        vim.api.nvim_create_autocmd("VimEnter", {
+          group = vim.api.nvim_create_augroup("HerdrLegacyKeymaps", { clear = true }),
+          once = true,
+          callback = function()
+            -- Let startup packages register their maps before choosing a prefix.
+            vim.schedule(function()
+              local maps = {
+                {{"n", "x"}, "c", "comment", "Comment line or selection"},
+                {{"n"}, "l", "list", "List comments"},
+                {{"n"}, "s", "send", "Paste comments into agent input"},
+                {{"n"}, "S", "submit", "Submit comments to agent"},
+                {{"n", "x"}, "i", "ref", "Insert file and line reference"},
+              }
+              local leader = vim.g.mapleader or "\\"
+              local function available(prefix)
+                for _, map in ipairs(maps) do
+                  for _, mode in ipairs(map[1]) do
+                    if vim.fn.maparg(leader .. prefix .. map[2], mode) ~= "" then
+                      return false
+                    end
+                  end
+                end
+                return true
+              end
+              for _, prefix in ipairs({"h", "hh"}) do
+                if available(prefix) then
+                  local lhs = "<leader>" .. prefix
+                  for _, map in ipairs(maps) do
+                    vim.keymap.set(map[1], lhs .. map[2], "<cmd>Herdr " .. map[3] .. "<cr>", {
+                      silent = true,
+                      desc = map[4],
+                    })
+                  end
+                  require("which-key").add({{lhs, group = "Herdr"}})
+                  break
+                end
+              end
+            end)
+          end,
+        })
+      end
+
       Snacks.toggle.indent():map("<leader>ui")
       Snacks.toggle.dim():map("<leader>uD")
       Snacks.toggle.zen():map("<leader>uz")
