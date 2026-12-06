@@ -243,7 +243,8 @@
       enable = true;
       settings = {
         border = "rounded";
-        highlight = "#7287fd";
+        # Highlight color is provided dynamically by catppuccin.integrations.colorful_winsep
+        # and synchronized with hcv's active accent via HcvThemeChanged in visual.nix.
         excluded_ft = [
           "NvimTree"
           "lazy"

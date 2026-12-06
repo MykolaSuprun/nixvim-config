@@ -44,12 +44,18 @@ in {
       autoLoad = true;
       settings = {
         flavour = lib.mkDefault "latte";
+        transparent_background.__raw = ''(vim.env.HC_TERMINAL_ID or "") ~= ""'';
         custom_highlights.__raw = ''
           function(colors)
+            local accent = colors.mauve
+            if type(vim.g.hcv_theme) == "table" and type(vim.g.hcv_theme.accent_hex) == "string" and vim.g.hcv_theme.accent_hex:match("^#%x%x%x%x%x%x$") then
+              accent = vim.g.hcv_theme.accent_hex
+            end
             return {
               WinSeparator = { fg = colors.surface2 },
               FloatBorder = { fg = colors.overlay1 },
-              FloatTitle = { fg = colors.lavender, style = { "bold" } },
+              FloatTitle = { fg = accent, style = { "bold" } },
+              ColorfulWinSep = { fg = accent },
             }
           end
         '';
@@ -74,7 +80,7 @@ in {
           grug_far = true;
           snacks = {
             enabled = true;
-            indent_scope_color = "lavender";
+            indent_scope_color = "mauve";
           };
           dap = true;
           dap_ui = true;
@@ -216,11 +222,109 @@ in {
   # Macro recording state is shown by the lualine component above and by
   # noice's mode message — no extra notification (the old one never closed).
   extraConfigLuaPost = ''
-    -- Stylix override: $STYLIX_COLORSCHEME names a colorscheme to use instead
-    -- of catppuccin.
-    local local_colorscheme = vim.env.STYLIX_COLORSCHEME
-    if local_colorscheme and local_colorscheme ~= "" then
-      pcall(vim.cmd.colorscheme, local_colorscheme)
+    local in_hcv = (vim.env.HC_TERMINAL_ID or "") ~= ""
+
+    local function apply_hcv_surface_sync(state)
+      if type(state) ~= "table" then
+        return
+      end
+      if state.polarity == "light" or state.polarity == "dark" then
+        pcall(function()
+          vim.o.background = state.polarity
+        end)
+      end
+      local target
+      if type(state.theme) == "string" and state.theme:match("^catppuccin%-[a-z]+$") then
+        target = state.theme
+      elseif state.polarity == "light" then
+        target = "catppuccin-latte"
+      elseif state.polarity == "dark" then
+        target = "catppuccin-mocha"
+      end
+      if target and vim.g.colors_name ~= target then
+        pcall(vim.cmd.colorscheme, target)
+      end
+      if in_hcv then
+        for _, grp in ipairs({ "Normal", "NormalNC", "SignColumn", "FoldColumn", "EndOfBuffer", "LineNr", "WinBar", "WinBarNC", "StatusLineNC" }) do
+          local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = grp, link = false })
+          if ok and type(hl) == "table" then
+            hl.bg = nil
+            hl.ctermbg = nil
+            pcall(vim.api.nvim_set_hl, 0, grp, hl)
+          end
+        end
+      end
+      if type(state.accent_hex) == "string" and state.accent_hex:match("^#%x%x%x%x%x%x$") then
+        for _, grp in ipairs({ "FloatTitle", "CursorLineNr", "ColorfulWinSep", "SnacksIndentScope" }) do
+          local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = grp, link = false })
+          if ok and type(hl) == "table" then
+            hl.fg = state.accent_hex
+            pcall(vim.api.nvim_set_hl, 0, grp, hl)
+          end
+        end
+      end
+    end
+
+    -- Inside hcv, prefer live runtime theme.json over login-time $STYLIX_COLORSCHEME
+    -- so switching hcv light/dark themes stays synchronized with Neovim.
+    local synced_from_hcv = false
+    if in_hcv then
+      local runtime_dir = vim.env.XDG_RUNTIME_DIR
+      local theme_file = runtime_dir and (runtime_dir .. "/hcv/theme.json") or nil
+      if theme_file and vim.uv.fs_stat(theme_file) then
+        local ok_read, lines = pcall(vim.fn.readfile, theme_file)
+        if ok_read and type(lines) == "table" then
+          local ok_dec, data = pcall(vim.json.decode, table.concat(lines, "\n"))
+          if ok_dec and type(data) == "table" then
+            vim.g.hcv_theme = data
+            apply_hcv_surface_sync(data)
+            synced_from_hcv = true
+          end
+        end
+      end
+      local hcv_group = vim.api.nvim_create_augroup("NixvimHcvThemeSync", { clear = true })
+      vim.api.nvim_create_autocmd("User", {
+        group = hcv_group,
+        pattern = "HcvThemeChanged",
+        callback = function()
+          apply_hcv_surface_sync(vim.g.hcv_theme)
+        end,
+      })
+      vim.api.nvim_create_autocmd("ColorScheme", {
+        group = hcv_group,
+        pattern = "*",
+        callback = function()
+          if type(vim.g.hcv_theme) == "table" then
+            -- Re-apply transparent pane surface & accent after manual colorscheme changes.
+            local s = vim.g.hcv_theme
+            for _, grp in ipairs({ "Normal", "NormalNC", "SignColumn", "FoldColumn", "EndOfBuffer", "LineNr", "WinBar", "WinBarNC", "StatusLineNC" }) do
+              local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = grp, link = false })
+              if ok and type(hl) == "table" then
+                hl.bg = nil
+                hl.ctermbg = nil
+                pcall(vim.api.nvim_set_hl, 0, grp, hl)
+              end
+            end
+            if type(s.accent_hex) == "string" and s.accent_hex:match("^#%x%x%x%x%x%x$") then
+              for _, grp in ipairs({ "FloatTitle", "CursorLineNr", "ColorfulWinSep", "SnacksIndentScope" }) do
+                local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = grp, link = false })
+                if ok and type(hl) == "table" then
+                  hl.fg = s.accent_hex
+                  pcall(vim.api.nvim_set_hl, 0, grp, hl)
+                end
+              end
+            end
+          end
+        end,
+      })
+    end
+
+    -- Outside hcv (or before theme.json exists): honor $STYLIX_COLORSCHEME override.
+    if not synced_from_hcv then
+      local local_colorscheme = vim.env.STYLIX_COLORSCHEME
+      if local_colorscheme and local_colorscheme ~= "" then
+        pcall(vim.cmd.colorscheme, local_colorscheme)
+      end
     end
 
     -- Refresh lualine's recording component immediately on start/stop.
